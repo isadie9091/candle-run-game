@@ -33,8 +33,22 @@ canvas{display:block;width:min(100%,calc(100vh*16/9));width:min(100%,calc(100dvh
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const W=960,H=540;cv.width=W;cv.height=H;
-const VER='v9';
+const VER='v10';
 const touch=matchMedia('(pointer:coarse)').matches;
+/* Condivisione e community: cambia qui i link */
+const GAME_URL='https://isadie9091.github.io/candle-run-game/';
+const TG_URL='https://t.me/+J7jTBz-_sillNmJk';
+let shareMsg='',shareT=0,armed=null;
+function shareText(){return 'Ho fatto '+score+' punti a Candle Run ('+M.n+' - '+LV[lv].n+', '+Math.floor(dist/40)+' m). Riesci a battermi?'}
+function openTg(u){try{window.open(u,'_blank','noopener')||(location.href=u)}catch(e){}}
+async function doShare(){
+const text=shareText();
+try{
+if(navigator.share){await navigator.share({title:'Candle Run',text,url:GAME_URL});shareMsg='Grazie per aver condiviso!'}
+else{openTg('https://t.me/share/url?url='+encodeURIComponent(GAME_URL)+'&text='+encodeURIComponent(text));shareMsg='Si apre Telegram...'}
+}catch(e){if(e&&e.name==='AbortError')return;shareMsg='Condivisione non riuscita'}
+shareT=3;
+}
 const portrait=()=>matchMedia('(orientation:portrait) and (pointer:coarse)').matches;
 addEventListener('contextmenu',e=>e.preventDefault());
 /* Audio sintetizzato (nessun file) e vibrazione */
@@ -187,19 +201,27 @@ if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();if(!e.repeat)
 else if(st==='menu'&&/^Digit[1-4]$/.test(e.code))pick(+e.code[5]-1);
 else if(st==='levels'&&/^Digit[1-3]$/.test(e.code))pickLevel(+e.code[5]-1);
 else if(e.code==='KeyM'&&(st==='dead'||st==='win'))st='levels';
+else if(e.code==='KeyS'&&(st==='dead'||st==='win')&&deadT>.6)doShare();
 else if(st==='levels'&&(e.code==='Escape'||e.code==='KeyM'||e.code==='Backspace')){msg='';st='menu'}
 });
 cv.addEventListener('pointerdown',e=>{
 e.preventDefault();ac();
 const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
 if(st!=='play'&&x>W-190&&y>72&&y<106){muted=!muted;try{localStorage.setItem('cbMute',muted?'1':'0')}catch(e){}snd('click');return}
+if(st==='menu'&&TG_URL&&x<260&&y>H-62&&y<H-26){armed='tg';return}
 if(st==='menu'){const i=Math.floor((x-30)/230);if(i>=0&&i<4&&x-30-i*230<=210&&y>150&&y<420)pick(i);return}
 if(st==='levels'){
 if(x<220&&y>470&&y<520){snd('click');msg='';st='menu';return}
 const i=Math.floor((x-45)/300);if(i>=0&&i<3&&x-45-i*300<=270&&y>150&&y<420)pickLevel(i);return}
-if((st==='dead'||st==='win')&&deadT>.6){if(x>W/2){msg='';st='levels'}else play(mi,lv);return}
+if((st==='dead'||st==='win')&&deadT>.6){if(y>H/2+108&&y<H/2+154&&x>W/2-140&&x<W/2+140){armed='share';return}if(x>W/2){msg='';st='levels'}else play(mi,lv);return}
 jump();
 });
+cv.addEventListener('pointerup',e=>{
+const a=armed;armed=null;
+if(a==='share')doShare();
+else if(a==='tg')openTg(TG_URL);
+});
+cv.addEventListener('pointercancel',()=>{armed=null});
 function update(dt){
 spd=Math.min(M.s0+dist*M.sg,M.s0+260);
 dist+=spd*dt;
@@ -552,14 +574,17 @@ T('Le candele rosse cedono dopo pochi istanti.',W/2,H/2+12,18,'#ff8fa5','center'
 T(touch?'Tocca lo schermo per saltare. In aria puoi saltare ancora.':'Spazio, freccia su o tocco per saltare. In aria puoi saltare ancora.',W/2,H/2+44,16,'#c9d6ee','center',500);
 if(Math.floor(time*2)%2)T(touch?'Tocca per iniziare':'Premi per iniziare',W/2,H/2+88,24,GREEN,'center');
 }else if(st==='dead'||st==='win'){
-panel(270);
+panel(334);
 const w=st==='win';
 T(w?'Mercato completato':'Mercato crollato',W/2,H/2-60,46,w?M.up:RED,'center');
 T(Math.floor(dist/40)+' m, +'+tokens+' chip = '+score+' punti',W/2,H/2-16,22,'#e8f6ff','center',500);
 T('Portafoglio: '+save.w+' chip',W/2,H/2+14,20,AMB,'center',500);
 if(newBest)T('Nuovo record!',W/2,H/2+44,20,CY,'center');
 if(unl)T('Sbloccato: '+LV[lv+1].n,W/2,H/2+72,18,AMB,'center',500);
-if(deadT>.6){T(touch?'Tocca qui: riprova':'Riprova (Spazio)',W/2-150,H/2+98,22,GREEN,'center');T(touch?'Tocca qui: livelli':'Livelli (M)',W/2+150,H/2+98,22,CY,'center')}
+if(deadT>.6){T(touch?'Tocca qui: riprova':'Riprova (Spazio)',W/2-150,H/2+98,22,GREEN,'center');T(touch?'Tocca qui: livelli':'Livelli (M)',W/2+150,H/2+98,22,CY,'center');
+ctx.fillStyle='rgba(53,230,255,.14)';rr(W/2-130,H/2+112,260,38,19);ctx.fill();ctx.strokeStyle='rgba(53,230,255,.7)';ctx.lineWidth=2;ctx.stroke();
+T('Condividi il punteggio'+(touch?'':' (S)'),W/2,H/2+138,18,CY,'center');
+if(shareT>0)T(shareMsg,W/2,H/2+174,15,AMB,'center',500)}
 }else if(st==='menu'){
 ctx.fillStyle='rgba(11,8,32,.7)';ctx.fillRect(0,0,W,H);
 T('Scegli il mercato',W/2,80,42,'#e8f6ff','center');
@@ -575,6 +600,7 @@ T('Tuo record '+Math.max(...[0,1,2].map(l=>save.b[i+'-'+l]||0))+' punti',x+24,y+
 T(u?'Livelli'+kk:(aff?'Investi '+k.cost+' chip'+kk:'Costo '+k.cost+' chip'),x+24,y+236,u?18:16,u?k.up:(aff?AMB:'#8a93ad'));
 });
 if(msg)T(msg,W/2,470,22,AMB,'center');
+if(TG_URL)T('Community Telegram >',30,H-40,16,CY,'left');
 }else if(st==='levels'){
 const k=MK[mi];
 ctx.fillStyle='rgba(11,8,32,.7)';ctx.fillRect(0,0,W,H);
@@ -606,7 +632,7 @@ function loop(now){
 const dt=Math.min(.033,(now-last)/1000);last=now;time+=dt;
 if(st==='play'){if(!portrait()){update(dt);musicTick()}}
 else if(st==='dead'||st==='win')deadT+=dt;
-shake=Math.max(0,shake-dt);
+shake=Math.max(0,shake-dt);shareT=Math.max(0,shareT-dt);
 draw();requestAnimationFrame(loop);
 }
 reset();fetchTop();requestAnimationFrame(loop);

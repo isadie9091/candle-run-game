@@ -1,7 +1,7 @@
 /* Service worker di Candle Run (v10): gioco disponibile anche offline.
    Quando sei online scarica sempre la versione più recente, saltando le copie intermedie del browser.
    Senza connessione usa l'ultima copia salvata. */
-const CACHE = 'candle-run-v10';
+const CACHE = 'candle-run-v11';
 const CORE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
